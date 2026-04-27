@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhanu Teja – ETL Flow Design</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #020818;
+    color: #e0f0ff;
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Stars */
+  .stars {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+  }
+  .star {
+    position: absolute; background: #fff; border-radius: 50%;
+    animation: twinkle var(--d, 3s) ease-in-out infinite var(--delay, 0s);
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.3); }
+  }
+
+  /* Moon */
+  .moon {
+    position: fixed; top: 40px; right: 80px;
+    width: 80px; height: 80px;
+    background: radial-gradient(circle at 35% 35%, #fffde7, #ffd54f 40%, #ff8f00 100%);
+    border-radius: 50%;
+    box-shadow: 0 0 30px #ffd54f88, 0 0 80px #ffd54f44;
+    z-index: 1;
+  }
+  .moon::after {
+    content: '';
+    position: absolute; top: 10px; left: 18px;
+    width: 55px; height: 55px;
+    background: #020818;
+    border-radius: 50%;
+  }
+
+  /* Page layout */
+  .page {
+    position: relative; z-index: 2;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 40px 24px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #0d1b3e, #0a2a52);
+    border: 1px solid #00e5ff44;
+    border-radius: 24px;
+    padding: 6px 20px;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: #00e5ff;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .header h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 36px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #00e5ff, #7c4dff, #00bcd4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .header p {
+    color: #7bafd4;
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+
+  /* Section title */
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: #00e5ff;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::before {
+    content: '';
+    display: block; width: 30px; height: 2px;
+    background: linear-gradient(90deg, transparent, #00e5ff);
+  }
+  .section-title::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, #00e5ff22, transparent);
+  }
+
+  /* Flow card */
+  .flow-card {
+    background: linear-gradient(135deg, #080f22 0%, #0d1a35 50%, #080f22 100%);
+    border: 1px solid #00e5ff22;
+    border-radius: 16px;
+    padding: 28px 24px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .flow-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, #00e5ff, #7c4dff, transparent);
+  }
+  .flow-card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #00e5ff;
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+
+  /* Pipeline flow */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin-bottom: 8px;
+  }
+  .pipe-node {
+    background: linear-gradient(135deg, #0d1f45, #152b5e);
+    border: 1px solid #00e5ff55;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #b3e5fc;
+    white-space: nowrap;
+    position: relative;
+    letter-spacing: 0.5px;
+    text-align: center;
+    min-width: 100px;
+  }
+  .pipe-node.source { border-color: #00e5ff99; color: #00e5ff; background: linear-gradient(135deg, #012a33, #013d4a); }
+  .pipe-node.target { border-color: #7c4dff99; color: #ce93d8; background: linear-gradient(135deg, #1a0533, #2d0b55); }
+  .pipe-node.bad { border-color: #ff174499; color: #ff7043; background: linear-gradient(135deg, #330808, #4a1010); }
+  .pipe-node.good { border-color: #00e67699; color: #69f0ae; background: linear-gradient(135deg, #012a15, #01411f); }
+  .pipe-arrow {
+    color: #00e5ff66;
+    font-size: 18px;
+    padding: 0 4px;
+  }
+  .pipe-branch {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  /* Expression blocks */
+  .expr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .expr-card {
+    background: #050c1e;
+    border: 1px solid #00e5ff18;
+    border-left: 3px solid #00e5ff;
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .expr-card.warn { border-left-color: #ffd740; }
+  .expr-card.success { border-left-color: #69f0ae; }
+  .expr-card.info { border-left-color: #7c4dff; }
+  .expr-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #00e5ff;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .expr-card.warn .expr-label { color: #ffd740; }
+  .expr-card.success .expr-label { color: #69f0ae; }
+  .expr-card.info .expr-label { color: #ce93d8; }
+  .expr-code {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: #b3e5fc;
+    background: #020818;
+    border: 1px solid #ffffff0d;
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+  .expr-output {
+    font-size: 11px;
+    color: #546e7a;
+    letter-spacing: 1px;
+  }
+  .expr-output span {
+    color: #ffd740;
+    font-weight: 600;
+  }
+
+  /* Router visual */
+  .router-visual {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .router-box {
+    background: linear-gradient(135deg, #1a0a00, #2d1500);
+    border: 1px solid #ff8f0066;
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    color: #ffd740;
+  }
+  .router-routes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .route-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .route-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .route-dot.green { background: #69f0ae; box-shadow: 0 0 8px #69f0ae; }
+  .route-dot.red { background: #ff5252; box-shadow: 0 0 8px #ff5252; }
+
+  /* SQL block */
+  .sql-block {
+    background: #020818;
+    border: 1px solid #7c4dff33;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #b3e5fc;
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+  .sql-kw { color: #7c4dff; font-weight: bold; }
+  .sql-type { color: #00e5ff; }
+  .sql-comment { color: #546e7a; }
+  .sql-str { color: #ffd740; }
+
+  /* Architecture box */
+  .arch-flow {
+    background: #050c1e;
+    border: 1px solid #00e5ff18;
+    border-radius: 10px;
+    padding: 20px 24px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    color: #69f0ae;
+    line-height: 2;
+  }
+  .arch-flow .dim { color: #546e7a; }
+  .arch-flow .branch { color: #ffd740; }
+  .arch-flow .target-good { color: #69f0ae; }
+  .arch-flow .target-bad { color: #ff5252; }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #00e5ff22, transparent);
+    margin: 10px 0 20px;
+  }
+
+  /* Tag pills */
+  .tag {
+    display: inline-block;
+    background: #00e5ff15;
+    border: 1px solid #00e5ff33;
+    color: #00e5ff;
+    font-size: 11px;
+    border-radius: 20px;
+    padding: 3px 10px;
+    letter-spacing: 0.5px;
+    margin-right: 6px;
+    margin-bottom: 6px;
+  }
+  .tag.purple { background: #7c4dff15; border-color: #7c4dff33; color: #ce93d8; }
+  .tag.green { background: #00e67615; border-color: #00e67633; color: #69f0ae; }
+  .tag.amber { background: #ffd74015; border-color: #ffd74033; color: #ffd740; }
+  .tag.red { background: #ff524215; border-color: #ff524233; color: #ff7043; }
+
+  /* Info row */
+  .info-row {
+    display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px;
+  }
+  .info-item {
+    background: #050c1e;
+    border: 1px solid #ffffff0d;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+  .info-item .lbl { color: #546e7a; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .info-item .val { color: #e0f0ff; font-weight: 600; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    margin-top: 48px;
+    color: #2d4a5a;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  /* Glow accents */
+  .glow-cyan { text-shadow: 0 0 12px #00e5ff88; color: #00e5ff; }
+  .glow-purple { text-shadow: 0 0 12px #7c4dff88; color: #ce93d8; }
+
+  /* ── DASHBOARD STYLES ── */
+  .dashboard-wrapper {
+    background: linear-gradient(135deg, #080f22 0%, #0a1628 50%, #080f22 100%);
+    border: 1px solid #00e5ff33;
+    border-radius: 20px;
+    padding: 32px 28px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .dashboard-wrapper::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, #00e5ff, #7c4dff, #00bcd4, #69f0ae);
+  }
+  .dashboard-wrapper::after {
+    content: 'LIVE';
+    position: absolute; top: 14px; right: 18px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #69f0ae;
+    background: #012a1555;
+    border: 1px solid #69f0ae44;
+    padding: 3px 10px;
+    border-radius: 20px;
+    animation: pulse-live 2s ease-in-out infinite;
+  }
+  @keyframes pulse-live {
+    0%, 100% { opacity: 1; box-shadow: 0 0 8px #69f0ae44; }
+    50% { opacity: 0.6; box-shadow: 0 0 16px #69f0ae88; }
+  }
+
+  .dashboard-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    background: linear-gradient(90deg, #00e5ff, #7c4dff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+  }
+  .dashboard-subtitle {
+    font-size: 12px;
+    color: #546e7a;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: #050c1e;
+    border-radius: 14px;
+    padding: 20px 18px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid transparent;
+    transition: transform 0.2s ease;
+  }
+  .kpi-card:hover { transform: translateY(-2px); }
+  .kpi-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: 14px;
+    padding: 1px;
+    background: var(--grad);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .kpi-card.cyan { --grad: linear-gradient(135deg, #00e5ff, #0077aa); }
+  .kpi-card.purple { --grad: linear-gradient(135deg, #7c4dff, #4a00e0); }
+  .kpi-card.green { --grad: linear-gradient(135deg, #69f0ae, #00c853); }
+  .kpi-card.amber { --grad: linear-gradient(135deg, #ffd740, #ff8f00); }
+  .kpi-card.blue { --grad: linear-gradient(135deg, #40c4ff, #0091ea); }
+
+  .kpi-icon {
+    font-size: 22px;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .kpi-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #546e7a;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi-card.cyan .kpi-value { color: #00e5ff; text-shadow: 0 0 20px #00e5ff66; }
+  .kpi-card.purple .kpi-value { color: #ce93d8; text-shadow: 0 0 20px #7c4dff66; }
+  .kpi-card.green .kpi-value { color: #69f0ae; text-shadow: 0 0 20px #69f0ae66; }
+  .kpi-card.amber .kpi-value { color: #ffd740; text-shadow: 0 0 20px #ffd74066; }
+  .kpi-card.blue .kpi-value { color: #40c4ff; text-shadow: 0 0 20px #40c4ff66; }
+  .kpi-unit {
+    font-size: 11px;
+    color: #546e7a;
+    letter-spacing: 1px;
+  }
+
+  /* Sparkline bar (decorative) */
+  .kpi-bar {
+    height: 3px;
+    border-radius: 3px;
+    margin-top: 14px;
+    opacity: 0.5;
+  }
+  .kpi-card.cyan .kpi-bar { background: linear-gradient(90deg, #00e5ff, transparent); }
+  .kpi-card.purple .kpi-bar { background: linear-gradient(90deg, #7c4dff, transparent); }
+  .kpi-card.green .kpi-bar { background: linear-gradient(90deg, #69f0ae, transparent); }
+  .kpi-card.amber .kpi-bar { background: linear-gradient(90deg, #ffd740, transparent); }
+  .kpi-card.blue .kpi-bar { background: linear-gradient(90deg, #40c4ff, transparent); }
+
+  /* Chart area */
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 600px) { .chart-row { grid-template-columns: 1fr; } }
+
+  .chart-box {
+    background: #050c1e;
+    border: 1px solid #00e5ff18;
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .chart-box-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #546e7a;
+    margin-bottom: 14px;
+  }
+
+  /* SVG donut */
+  .donut-container {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #7bafd4;
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Bar chart */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    height: 80px;
+    padding-top: 8px;
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+  .bar-fill {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    animation: grow-bar 1.2s ease-out forwards;
+    transform-origin: bottom;
+  }
+  @keyframes grow-bar {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+  .bar-label {
+    font-size: 10px;
+    color: #546e7a;
+    letter-spacing: 0.5px;
+  }
+
+  /* Data table */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  .data-table th {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #00e5ff;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #00e5ff22;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 12px 14px;
+    color: #b3e5fc;
+    border-bottom: 1px solid #ffffff08;
+    font-weight: 500;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #00e5ff08; }
+  .data-table .val-cyan { color: #00e5ff; font-family: 'Orbitron', sans-serif; font-size: 11px; }
+  .data-table .val-green { color: #69f0ae; font-family: 'Orbitron', sans-serif; font-size: 11px; }
+  .data-table .val-amber { color: #ffd740; font-family: 'Orbitron', sans-serif; font-size: 11px; }
+  .data-table .val-purple { color: #ce93d8; font-family: 'Orbitron', sans-serif; font-size: 11px; }
+
+  /* Gauge / percentage ring */
+  .gauge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .gauge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .gauge-label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #546e7a;
+  }
+  .gauge-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 900;
+    color: #69f0ae;
+    text-shadow: 0 0 16px #69f0ae66;
+  }
+
+  /* Trend strip */
+  .trend-strip {
+    background: linear-gradient(135deg, #012a1520, #01411f20);
+    border: 1px solid #69f0ae22;
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .trend-icon { font-size: 24px; }
+  .trend-text { font-size: 13px; color: #7bafd4; line-height: 1.5; }
+  .trend-text strong { color: #69f0ae; }
+
+  /* SQL DDL inside dashboard */
+  .ddl-box {
+    background: #020818;
+    border: 1px solid #7c4dff33;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: #b3e5fc;
+    overflow-x: auto;
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+
+<!-- Moon -->
+<div class="moon"></div>
+
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-badge">ETL Pipeline Design</div>
+    <h1>BHANU TEJA</h1>
+    <p>CDR Raw Data Processing · Telecom ETL Architecture</p>
+  </div>
+
+  <!-- Mapping 1 -->
+  <div class="section-title">Mapping 1 — Raw CDR to Staging</div>
+  <div class="flow-card">
+    <div class="flow-card-title">m_Load_CDR_Raw &nbsp;|&nbsp; Source → STG_CDR_RAW</div>
+    <div class="info-row">
+      <div class="info-item"><div class="lbl">Source</div><div class="val">CDR_RAW_Telecom.csv</div></div>
+      <div class="info-item"><div class="lbl">Target</div><div class="val">STG_CDR_RAW</div></div>
+      <div class="info-item"><div class="lbl">Mapping Name</div><div class="val">m_Load_CDR_Raw_With_Validation</div></div>
+    </div>
+
+    <div class="divider" style="margin-top:20px"></div>
+
+    <div class="section-title" style="font-size:11px; margin-bottom:14px">Full Pipeline Flow</div>
+    <div class="pipeline" style="flex-wrap:wrap; gap:6px; align-items:center">
+      <div class="pipe-node source">Source<br><span style="font-size:10px;opacity:.7">CSV File</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node">Expression<br><span style="font-size:10px;opacity:.7">Calc Fields</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node">Sorter<br><span style="font-size:10px;opacity:.7">Order Data</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node">Aggregator<br><span style="font-size:10px;opacity:.7">Dedup</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node" style="border-color:#ffd74099;color:#ffd740;background:linear-gradient(135deg,#1a1200,#2d1f00)">Router<br><span style="font-size:10px;opacity:.7">Validate</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-branch">
+        <div class="pipe-node good">STG_CDR_RAW<br><span style="font-size:10px;opacity:.7">Valid Records</span></div>
+        <div class="pipe-node bad">BAD_DATA<br><span style="font-size:10px;opacity:.7">Invalid Records</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expression Logic -->
+  <div class="section-title">Expression Transformation Logic</div>
+  <div class="flow-card">
+    <div class="flow-card-title">Calculated Output Ports</div>
+    <div class="expr-grid">
+      <div class="expr-card">
+        <div class="expr-label">Fix Missing Duration</div>
+        <div class="expr-code">IIF(ISNULL(DURATION), 0, DURATION)</div>
+        <div class="expr-output">Output → <span>O_DURATION</span></div>
+      </div>
+      <div class="expr-card warn">
+        <div class="expr-label">Revenue Calculation</div>
+        <div class="expr-code">O_DURATION * 0.02</div>
+        <div class="expr-output">Output → <span>REVENUE</span></div>
+      </div>
+      <div class="expr-card success">
+        <div class="expr-label">International Flag</div>
+        <div class="expr-code">IIF(CALL_TYPE = 'INT', 1, 0)</div>
+        <div class="expr-output">Output → <span>IS_INTERNATIONAL</span></div>
+      </div>
+      <div class="expr-card">
+        <div class="expr-label">Date Format Fix</div>
+        <div class="expr-code">TO_DATE(CALL_TIMESTAMP,<br>'DD-MM-YYYY HH24:MI:SS')</div>
+        <div class="expr-output">Output → <span>O_CALL_TIMESTAMP</span></div>
+      </div>
+      <div class="expr-card info" style="grid-column:1/-1">
+        <div class="expr-label">Error Reason Logic (Multi-Check)</div>
+        <div class="expr-code">IIF(LENGTH(CALLER) &lt;&gt; 10, 'Invalid Caller Number',<br>
+IIF(LENGTH(RECEIVER) &lt;&gt; 10, 'Invalid Receiver Number',<br>
+IIF(O_DURATION &lt; 0, 'Negative Duration', 'VALID')))</div>
+        <div class="expr-output">Output → <span>ERROR_REASON</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Router Groups -->
+  <div class="section-title">Router Groups</div>
+  <div class="flow-card">
+    <div class="flow-card-title">Validation Split Logic</div>
+    <div class="router-visual">
+      <div class="router-box">ROUTER<br>TRANSFORM</div>
+      <div style="font-size:22px;color:#ffd74044">⇒</div>
+      <div class="router-routes">
+        <div class="route-line">
+          <div class="route-dot green"></div>
+          <div class="pipe-node good" style="font-size:12px;padding:8px 14px">VALID_GROUP</div>
+          <div style="color:#546e7a;font-size:13px;margin-left:8px">ERROR_REASON = 'VALID' → <span style="color:#69f0ae">STG_CDR_RAW</span></div>
+        </div>
+        <div class="route-line">
+          <div class="route-dot red"></div>
+          <div class="pipe-node bad" style="font-size:12px;padding:8px 14px">INVALID_GROUP</div>
+          <div style="color:#546e7a;font-size:13px;margin-left:8px">ERROR_REASON &lt;&gt; 'VALID' → <span style="color:#ff5252">BAD_DATA</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="font-size:13px; color:#546e7a; line-height:1.8">
+      <span class="tag green">Valid Records</span>
+      <span class="tag red">Invalid Caller/Receiver</span>
+      <span class="tag red">Negative Duration</span>
+      <span class="tag amber">Audit Trail</span>
+    </div>
+  </div>
+
+  <!-- BAD_DATA Table SQL -->
+  <div class="section-title">BAD_DATA Table — Oracle DDL</div>
+  <div class="flow-card">
+    <div class="flow-card-title">Step 1 — Create Table</div>
+    <div class="sql-block">
+<span class="sql-kw">CREATE TABLE</span> BAD_DATA (<br>
+&nbsp;&nbsp;&nbsp;&nbsp;CALL_ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">VARCHAR2</span>(50),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;CALLER&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">VARCHAR2</span>(20),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;RECEIVER&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">VARCHAR2</span>(20),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;DURATION&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">NUMBER</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;CALL_TYPE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">VARCHAR2</span>(10),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;TOWER_ID&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">VARCHAR2</span>(20),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;CALL_TIMESTAMP &nbsp;<span class="sql-type">VARCHAR2</span>(50),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ERROR_REASON&nbsp;&nbsp;&nbsp;<span class="sql-type">VARCHAR2</span>(200),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;LOAD_DATE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">DATE</span> <span class="sql-kw">DEFAULT</span> SYSDATE<br>
+);
+    </div>
+  </div>
+
+  <!-- Use Case 3 – International Monitoring -->
+  <div class="section-title">Mapping 2 — Use Case 3 · International Monitoring</div>
+  <div class="flow-card">
+    <div class="flow-card-title">m_International_Monitoring</div>
+    <div class="pipeline" style="flex-wrap:wrap;gap:6px;align-items:center">
+      <div class="pipe-node source">Source<br><span style="font-size:10px;opacity:.7">STG_CDR_RAW</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node" style="border-color:#ffd74099;color:#ffd740;background:linear-gradient(135deg,#1a1200,#2d1f00)">Filter<br><span style="font-size:10px;opacity:.7">IS_INTL=1</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node">Aggregator<br><span style="font-size:10px;opacity:.7">SUM / COUNT</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node" style="border-color:#ce93d899;color:#ce93d8;background:linear-gradient(135deg,#1a0533,#2d0b55)">Expression<br><span style="font-size:10px;opacity:.7">% Calc</span></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-node target">INTL_MONITORING<br><span style="font-size:10px;opacity:.7">Target Table</span></div>
+    </div>
+    <div class="divider" style="margin-top:20px"></div>
+    <div class="expr-grid">
+      <div class="expr-card">
+        <div class="expr-label">Filter Condition</div>
+        <div class="expr-code">IS_INTERNATIONAL = 1</div>
+      </div>
+      <div class="expr-card warn">
+        <div class="expr-label">Aggregations</div>
+        <div class="expr-code">COUNT(CALL_ID)<br>SUM(DURATION)<br>SUM(REVENUE)</div>
+      </div>
+      <div class="expr-card info">
+        <div class="expr-label">% Formula (via Joiner)</div>
+        <div class="expr-code">(INTL_CALL_COUNT / TOTAL_CALLS) * 100</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       INTERNATIONAL MONITORING DASHBOARD
+       Data Source: SELECT * FROM INTERNATIONAL_MONITORING;
+       Row 1 — 27-APR-2026
+       ═══════════════════════════════════════════════════ -->
+  <div class="section-title">Dashboard — INTERNATIONAL_MONITORING Output</div>
+  <div class="dashboard-wrapper">
+
+    <div class="dashboard-title">INTERNATIONAL MONITORING</div>
+    <div class="dashboard-subtitle">REPORT DATE: 27-APR-2026 &nbsp;·&nbsp; LOAD DATE: 27-APR-2026 &nbsp;·&nbsp; TARGET: INTERNATIONAL_MONITORING</div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+
+      <div class="kpi-card cyan">
+        <span class="kpi-icon">📞</span>
+        <div class="kpi-label">Intl Call Count</div>
+        <div class="kpi-value">26</div>
+        <div class="kpi-unit">INTERNATIONAL_CALL_COUNT</div>
+        <div class="kpi-bar"></div>
+      </div>
+
+      <div class="kpi-card purple">
+        <span class="kpi-icon">⏱</span>
+        <div class="kpi-label">Intl Duration</div>
+        <div class="kpi-value">120K</div>
+        <div class="kpi-unit">120,000 SECONDS</div>
+        <div class="kpi-bar"></div>
+      </div>
+
+      <div class="kpi-card amber">
+        <span class="kpi-icon">💰</span>
+        <div class="kpi-label">Intl Revenue</div>
+        <div class="kpi-value">₹2400</div>
+        <div class="kpi-unit">INTERNATIONAL_REVENUE</div>
+        <div class="kpi-bar"></div>
+      </div>
+
+      <div class="kpi-card green">
+        <span class="kpi-icon">📊</span>
+        <div class="kpi-label">% of Total Calls</div>
+        <div class="kpi-value">100%</div>
+        <div class="kpi-unit">PERCENTAGE_CALLS</div>
+        <div class="kpi-bar"></div>
+      </div>
+
+      <div class="kpi-card blue">
+        <span class="kpi-icon">⚡</span>
+        <div class="kpi-label">Avg Duration / Call</div>
+        <div class="kpi-value">4615</div>
+        <div class="kpi-unit">SECONDS PER CALL</div>
+        <div class="kpi-bar"></div>
+      </div>
+
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="chart-row">
+
+      <!-- Donut: Revenue split -->
+      <div class="chart-box">
+        <div class="chart-box-title">📍 Revenue Breakdown</div>
+        <div class="donut-container">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <defs>
+              <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <!-- Background ring -->
+            <circle cx="50" cy="50" r="38" fill="none" stroke="#0d1a35" stroke-width="14"/>
+            <!-- Revenue arc (100%) -->
+            <circle cx="50" cy="50" r="38" fill="none"
+              stroke="url(#dGrad)" stroke-width="14"
+              stroke-dasharray="238.76 0"
+              stroke-dashoffset="59.69"
+              stroke-linecap="round"
+              filter="url(#glow)"
+              style="transform-origin:50% 50%;transform:rotate(-90deg) translate(-100px,0);animation:donut-spin 1.4s ease-out"/>
+            <defs>
+              <linearGradient id="dGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#ffd740"/>
+                <stop offset="100%" stop-color="#ff8f00"/>
+              </linearGradient>
+            </defs>
+            <text x="50" y="46" text-anchor="middle" fill="#ffd740"
+              style="font-family:'Orbitron',sans-serif;font-size:13px;font-weight:900">₹2400</text>
+            <text x="50" y="60" text-anchor="middle" fill="#546e7a"
+              style="font-size:8px;letter-spacing:1px">REVENUE</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#ffd740"></div>Intl Revenue</div>
+            <div class="legend-item" style="color:#546e7a;font-size:11px">Rate: ₹0.02/sec</div>
+            <div class="legend-item" style="color:#546e7a;font-size:11px">Duration × 0.02</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bar Chart: Call metrics -->
+      <div class="chart-box">
+        <div class="chart-box-title">📈 Call Metrics Scaled View</div>
+        <div class="bar-chart">
+          <div class="bar-col">
+            <div class="bar-fill" style="height:32px;background:linear-gradient(0deg,#00e5ff,#00b8d4);animation-delay:.1s"></div>
+            <div class="bar-label">COUNT<br><span style="color:#00e5ff;font-size:10px">26</span></div>
+          </div>
+          <div class="bar-col">
+            <div class="bar-fill" style="height:70px;background:linear-gradient(0deg,#7c4dff,#6200ea);animation-delay:.3s"></div>
+            <div class="bar-label">DURATION<br><span style="color:#ce93d8;font-size:10px">120K</span></div>
+          </div>
+          <div class="bar-col">
+            <div class="bar-fill" style="height:20px;background:linear-gradient(0deg,#ffd740,#ff8f00);animation-delay:.5s"></div>
+            <div class="bar-label">REVENUE<br><span style="color:#ffd740;font-size:10px">2400</span></div>
+          </div>
+          <div class="bar-col">
+            <div class="bar-fill" style="height:66px;background:linear-gradient(0deg,#69f0ae,#00c853);animation-delay:.7s"></div>
+            <div class="bar-label">% CALLS<br><span style="color:#69f0ae;font-size:10px">100%</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Gauge / Percentage ring -->
+    <div class="chart-box" style="margin-bottom:16px">
+      <div class="chart-box-title">🌐 International Call Share — Full Coverage</div>
+      <div class="gauge-row">
+        <div class="gauge-wrap">
+          <svg width="120" height="120" viewBox="0 0 120 120">
+            <defs>
+              <filter id="glow2"><feGaussianBlur stdDeviation="3" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#69f0ae"/>
+                <stop offset="100%" stop-color="#00e5ff"/>
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#0d1a35" stroke-width="12"/>
+            <circle cx="60" cy="60" r="50" fill="none"
+              stroke="url(#arcGrad)" stroke-width="12"
+              stroke-dasharray="314 0"
+              stroke-linecap="round"
+              filter="url(#glow2)"
+              style="transform-origin:60px 60px;transform:rotate(-90deg)"/>
+            <text x="60" y="56" text-anchor="middle" fill="#69f0ae"
+              style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900">100%</text>
+            <text x="60" y="72" text-anchor="middle" fill="#546e7a"
+              style="font-size:8px;letter-spacing:1.5px">INT'L SHARE</text>
+          </svg>
+          <div class="gauge-label">Percentage Calls</div>
+          <div class="gauge-val">100%</div>
+        </div>
+
+        <!-- Raw data snapshot table -->
+        <div style="flex:1;min-width:240px">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Value</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>REPORT_DATE</td>
+                <td class="val-cyan">27-APR-2026</td>
+                <td style="color:#546e7a">DATE</td>
+              </tr>
+              <tr>
+                <td>INTERNATIONAL_CALL_COUNT</td>
+                <td class="val-purple">26</td>
+                <td style="color:#546e7a">NUMBER</td>
+              </tr>
+              <tr>
+                <td>INTERNATIONAL_DURATION</td>
+                <td class="val-purple">120,000</td>
+                <td style="color:#546e7a">NUMBER</td>
+              </tr>
+              <tr>
+                <td>INTERNATIONAL_REVENUE</td>
+                <td class="val-amber">2,400.00</td>
+                <td style="color:#546e7a">NUMBER(12,2)</td>
+              </tr>
+              <tr>
+                <td>PERCENTAGE_CALLS</td>
+                <td class="val-green">100.00</td>
+                <td style="color:#546e7a">NUMBER(10,2)</td>
+              </tr>
+              <tr>
+                <td>LOAD_DATE</td>
+                <td class="val-cyan">27-APR-2026</td>
+                <td style="color:#546e7a">DATE (SYSDATE)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trend insight -->
+    <div class="trend-strip">
+      <div class="trend-icon">🚀</div>
+      <div class="trend-text">
+        <strong>100% International Call Share</strong> — All 26 CDR records flagged as international (<code style="color:#00e5ff">IS_INTERNATIONAL = 1</code>).
+        Total airtime of <strong>120,000 sec</strong> @ ₹0.02/sec yields revenue of <strong>₹2,400</strong>.
+        Average call duration: <strong>4,615 sec (~77 min)</strong> per international call.
+      </div>
+    </div>
+
+    <!-- DDL reminder -->
+    <div class="ddl-box">
+<span class="sql-comment">-- Target Table (Oracle DDL)</span><br>
+<span class="sql-kw">CREATE TABLE</span> INTERNATIONAL_MONITORING (<br>
+&nbsp;&nbsp;&nbsp;&nbsp;REPORT_DATE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">DATE</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;INTERNATIONAL_CALL_COUNT&nbsp;<span class="sql-type">NUMBER</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;INTERNATIONAL_DURATION&nbsp;&nbsp;&nbsp;<span class="sql-type">NUMBER</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;INTERNATIONAL_REVENUE&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">NUMBER</span>(12,2),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;PERCENTAGE_CALLS&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">NUMBER</span>(10,2),<br>
+&nbsp;&nbsp;&nbsp;&nbsp;LOAD_DATE&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="sql-type">DATE</span> <span class="sql-kw">DEFAULT</span> SYSDATE<br>
+);<br><br>
+<span class="sql-comment">-- Verify loaded record</span><br>
+<span class="sql-kw">SELECT</span> * <span class="sql-kw">FROM</span> INTERNATIONAL_MONITORING; <span class="sql-comment">-- 1 row · 27-APR-2026</span>
+    </div>
+
+  </div><!-- /.dashboard-wrapper -->
+
+  <!-- Final Architecture -->
+  <div class="section-title">Final Architecture</div>
+  <div class="flow-card">
+    <div class="flow-card-title">End-to-End Data Flow</div>
+    <div class="arch-flow">
+      <span style="color:#00e5ff">Raw CSV</span><br>
+      <span class="dim">&nbsp;&nbsp;↓</span><br>
+      <span style="color:#ffd740">Validation + Dedupe (Expression + Aggregator)</span><br>
+      <span class="dim">&nbsp;&nbsp;↓</span><br>
+      <span class="branch">Router</span><br>
+      <span class="dim">&nbsp;&nbsp;├──</span> <span class="target-good">STG_CDR_RAW</span> <span class="dim">(Valid Records)</span><br>
+      <span class="dim">&nbsp;&nbsp;└──</span> <span class="target-bad">BAD_DATA</span> <span class="dim">(Invalid Records + ERROR_REASON)</span>
+    </div>
+  </div>
+
+  <!-- Audit Verification -->
+  <div class="section-title">Audit &amp; Verification Queries</div>
+  <div class="flow-card">
+    <div class="flow-card-title">Step 6 &amp; 7 — Data Quality Checks</div>
+    <div class="sql-block">
+<span class="sql-comment">-- Verify staged data</span><br>
+<span class="sql-kw">SELECT</span> * <span class="sql-kw">FROM</span> STG_CDR_RAW;<br>
+<span class="sql-kw">SELECT</span> * <span class="sql-kw">FROM</span> BAD_DATA;<br><br>
+<span class="sql-comment">-- Bad data summary report</span><br>
+<span class="sql-kw">SELECT</span> ERROR_REASON, <span class="sql-kw">COUNT</span>(*) <span class="sql-kw">AS</span> CNT<br>
+<span class="sql-kw">FROM</span> BAD_DATA<br>
+<span class="sql-kw">GROUP BY</span> ERROR_REASON;
+    </div>
+  </div>
+
+  <div class="footer">
+    BHANU TEJA · TELECOM ETL PROJECT · CDR PIPELINE
+  </div>
+</div>
+
+<script>
+  // Generate stars
+  const starsContainer = document.getElementById('stars');
+  for (let i = 0; i < 180; i++) {
+    const s = document.createElement('div');
+    s.classList.add('star');
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%;
+      left:${Math.random()*100}%;
+      --d:${2 + Math.random()*4}s;
+      --delay:-${Math.random()*5}s;
+    `;
+    starsContainer.appendChild(s);
+  }
+</script>
+</body>
+</html>
